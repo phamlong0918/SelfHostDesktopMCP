@@ -1,0 +1,40 @@
+# Local staging only. Do not expose this binding to the Internet.
+services:
+  gateway:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    command:
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8765"
+      - --db
+      - /data/remote-mcp.db
+      - --public-url
+      - http://127.0.0.1:8765
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - gateway-data:/data
+    networks:
+      - remote-mcp
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+    restart: "no"
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8765/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  gateway-data:
+networks:
+  remote-mcp:
